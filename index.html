@@ -491,7 +491,6 @@
     <!-- Firebase & App Logik -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
@@ -522,7 +521,6 @@
         };
 
         let db = null;
-        let auth = null;
         let appId = 'hsg-wichtel-tool';
         let isFirebaseReady = false;
 
@@ -617,10 +615,7 @@
                 };
 
                 const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
                 db = getFirestore(app);
-
-                await signInAnonymously(auth);
                 isFirebaseReady = true;
 
                 const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'wichtel_state', 'main');
@@ -651,13 +646,15 @@
                     finishLoading();
                 }, (error) => {
                     console.error("Firestore Lesefehler:", error);
-                    showToast("⚠️ Cloud-Lesefehler (Bitte Firebase Regeln prüfen!)");
+                    isFirebaseReady = false;
+                    showToast("⚠️ Cloud-Fehler: " + (error.code || error.message));
                     finishLoading();
                 });
 
             } catch (err) {
                 console.error("Init Fehler:", err);
-                showToast("⚠️ Cloud-Verbindung fehlgeschlagen (Lokaler Modus aktiv)");
+                isFirebaseReady = false;
+                showToast("⚠️ Cloud-Startfehler: " + (err.code || err.message));
                 finishLoading();
             }
         }
@@ -665,7 +662,7 @@
         async function saveStateToCloud() {
             saveToLocalFallback();
             refreshAllViews();
-            if (!isFirebaseReady || !db || !auth.currentUser) {
+            if (!isFirebaseReady || !db) {
                 showToast("⚠️ Nicht mit Cloud verbunden – nur lokal gespeichert!");
                 return;
             }
@@ -679,7 +676,7 @@
                 });
             } catch (err) {
                 console.error("Speichern fehlgeschlagen:", err);
-                showToast("⚠️ Cloud-Speicherfehler! Bitte Firebase-Regeln prüfen.");
+                showToast("⚠️ Cloud-Speicherfehler: " + (err.code || err.message));
             }
         }
 
