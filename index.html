@@ -822,13 +822,30 @@
             if (!selectedName || !currentTeam) return;
 
             const teamData = appState[currentTeam];
-            
+            const isFirstDraw = !(teamData.drawn && teamData.drawn[selectedName]);
+
+            // Sicherheitsabfrage, falls für diesen Namen bereits gezogen wurde
+            if (!isFirstDraw) {
+                openConfirmModal(
+                    "⚠️ Name wurde bereits gezogen!",
+                    `Für "${selectedName}" wurde bereits ein Wichtel gezogen. Bist du dir wirklich sicher, dass du den richtigen Namen ausgewählt hast und es dein eigener Name ist?`,
+                    () => executeDrawSequence(selectedName, false),
+                    "Ja, das bin ich!"
+                );
+                return;
+            }
+
+            await executeDrawSequence(selectedName, true);
+        };
+
+        async function executeDrawSequence(selectedName, isFirstDraw) {
+            const teamData = appState[currentTeam];
+
             if (!teamData.assignments || !teamData.assignments[selectedName]) {
                 teamData.assignments = generateDerangement(teamData.participants);
             }
 
             const assignedWichtel = teamData.assignments[selectedName];
-            const isFirstDraw = !(teamData.drawn && teamData.drawn[selectedName]);
 
             if (isFirstDraw) {
                 if (!teamData.drawn) teamData.drawn = {};
@@ -868,7 +885,7 @@
                     });
                 }
             }, duration);
-        };
+        }
 
         window.resetDrawSelection = function() {
             document.getElementById('draw-step-drumroll').classList.add('hidden');
@@ -1096,9 +1113,10 @@
         // ==========================================
         // 8. HILFSFUNKTIONEN (MODAL, TOAST, COUNTDOWN)
         // ==========================================
-        function openConfirmModal(title, message, onConfirm) {
+        function openConfirmModal(title, message, onConfirm, actionLabel = "Ja, ausführen") {
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-message').textContent = message;
+            document.getElementById('confirm-action-btn').textContent = actionLabel;
             confirmCallback = onConfirm;
             document.getElementById('modal-confirm').classList.remove('hidden');
         }
