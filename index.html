@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HSG Lauf/Heroldsberg - Weihnachts-Wichteln</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Oswald für sportlichen Look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js für synthetische Soundeffekte (Trommelwirbel & Tusch) ohne externe Audiodateien -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti für den Enthüllungsmoment -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        hsg: {
+                            yellow: '#fedd00',
+                            yellowHover: '#e5c700',
+                            dark: '#141518',
+                            card: '#1e2025',
+                            border: '#2e3138',
+                            muted: '#9ca3af'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Oswald', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #141518;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Dezente Schneeflocken im Hintergrund */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Trommelwirbel Animation */
+        @keyframes drumShake {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            15% { transform: translate(-4px, -3px) rotate(-2deg) scale(1.03); }
+            30% { transform: translate(4px, 2px) rotate(2deg) scale(1.05); }
+            45% { transform: translate(-3px, 3px) rotate(-1.5deg) scale(1.03); }
+            60% { transform: translate(3px, -2px) rotate(1.5deg) scale(1.06); }
+            75% { transform: translate(-2px, -3px) rotate(-1deg) scale(1.04); }
+            90% { transform: translate(2px, 2px) rotate(1deg) scale(1.05); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+        }
+
+        .animate-drum {
+            animation: drumShake 0.18s infinite;
+        }
+
+        /* Enthüllungs-Animation */
+        @keyframes popReveal {
+            0% { transform: scale(0.5); opacity: 0; filter: blur(8px); }
+            70% { transform: scale(1.08); opacity: 1; filter: blur(0px); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-reveal {
+            animation: popReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #141518;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e3138;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fedd00;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-hsg-yellow selection:text-black">
+
+    <!-- Schneeflocken Canvas -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Angepinnter Countdown Header -->
+    <div id="countdown-bar" class="sticky top-0 z-50 bg-hsg-dark/95 backdrop-blur-md border-b border-hsg-border shadow-lg">
+        <div class="max-w-3xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-1.5">
+            <div class="flex items-center gap-2 text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                <span class="inline-block w-2 h-2 rounded-full bg-hsg-yellow animate-pulse"></span>
+                <span>Countdown zur Weihnachtsfeier</span>
+            </div>
+            <div id="countdown-display" class="font-display text-lg sm:text-xl font-bold text-hsg-yellow tracking-wide">
+                -- Tage, -- Stunden, -- Minuten
+            </div>
+        </div>
+    </div>
+
+    <!-- Haupt-Header mit HSG Logo & Admin-Button -->
+    <header class="relative z-10 max-w-3xl w-full mx-auto px-4 pt-6 pb-4 flex items-center justify-between">
+        <!-- Logo (klickbar für Zurück zur Startseite) -->
+        <button onclick="navigateHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+            <!-- Dein Original-Logo (lege logo.jpeg in denselben Ordner wie index.html) -->
+            <img src="logo.jpeg" alt="HSG Logo" onerror="this.style.display='none'" class="h-14 sm:h-16 w-auto rounded-xl object-contain bg-black p-1 border border-hsg-border group-hover:border-hsg-yellow transition-colors shadow-md">
+            <div>
+                <h1 class="font-display text-xl sm:text-2xl font-bold uppercase tracking-tight text-white leading-none">
+                    HSG <span class="text-hsg-yellow">Wichteln</span>
+                </h1>
+                <p class="text-xs text-gray-400 mt-1">Lauf / Heroldsberg</p>
+            </div>
+        </button>
+
+        <!-- Admin Login / Dashboard Button -->
+        <div id="header-auth-area">
+            <button onclick="openLoginModal()" class="flex items-center gap-2 bg-hsg-card hover:bg-hsg-border text-gray-200 border border-hsg-border px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all active:scale-95">
+                <svg class="w-4 h-4 text-hsg-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                <span>Admin</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Haupt-Inhaltsbereich -->
+    <main class="relative z-10 flex-1 max-w-3xl w-full mx-auto px-4 pb-12 flex flex-col justify-center">
+        
+        <!-- Ladeanzeige -->
+        <div id="loading-view" class="flex flex-col items-center justify-center py-16 text-center">
+            <div class="w-12 h-12 border-4 border-hsg-border border-t-hsg-yellow rounded-full animate-spin mb-4"></div>
+            <p class="text-gray-400 text-sm">Verbinde mit HSG Wichtel-Zentrale...</p>
+        </div>
+
+        <!-- VIEW 1: LANDING PAGE (Team-Auswahl) -->
+        <section id="view-landing" class="hidden space-y-6">
+            <div class="bg-hsg-card/90 backdrop-blur-sm border border-hsg-border rounded-2xl p-6 sm:p-8 shadow-xl text-center">
+                <span class="inline-block px-3 py-1 rounded-full bg-hsg-yellow/10 text-hsg-yellow text-xs font-semibold uppercase tracking-wider mb-3">
+                    Weihnachts-Special
+                </span>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold uppercase text-white mb-2">
+                    Wer ist dein Wichtel?
+                </h2>
+                <p class="text-gray-400 text-sm sm:text-base max-w-md mx-auto mb-8">
+                    Wähle zuerst deine Mannschaft aus, suche deinen Namen in der Liste und finde heraus, wen du dieses Jahr beschenken darfst!
+                </p>
+
+                <!-- Team Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Herren Button -->
+                    <button onclick="selectTeam('herren')" class="group relative overflow-hidden bg-hsg-dark hover:bg-[#23262d] border-2 border-hsg-border hover:border-hsg-yellow rounded-2xl p-6 text-left transition-all duration-200 active:scale-[0.98] shadow-lg">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-12 h-12 rounded-xl bg-hsg-yellow/15 flex items-center justify-center text-hsg-yellow group-hover:bg-hsg-yellow group-hover:text-black transition-colors">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </div>
+                            <span id="landing-count-herren" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-hsg-card text-gray-300 border border-hsg-border">
+                                0 / 0 gezogen
+                            </span>
+                        </div>
+                        <h3 class="font-display text-2xl font-bold uppercase text-white group-hover:text-hsg-yellow transition-colors">
+                            Herren
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">Hier klicken zum Wichtel ziehen &rarr;</p>
+                    </button>
+
+                    <!-- Damen Button -->
+                    <button onclick="selectTeam('damen')" class="group relative overflow-hidden bg-hsg-dark hover:bg-[#23262d] border-2 border-hsg-border hover:border-hsg-yellow rounded-2xl p-6 text-left transition-all duration-200 active:scale-[0.98] shadow-lg">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-12 h-12 rounded-xl bg-hsg-yellow/15 flex items-center justify-center text-hsg-yellow group-hover:bg-hsg-yellow group-hover:text-black transition-colors">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </div>
+                            <span id="landing-count-damen" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-hsg-card text-gray-300 border border-hsg-border">
+                                0 / 0 gezogen
+                            </span>
+                        </div>
+                        <h3 class="font-display text-2xl font-bold uppercase text-white group-hover:text-hsg-yellow transition-colors">
+                            Damen
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">Hier klicken zum Wichtel ziehen &rarr;</p>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: TEILNEHMER AUSLOSUNG (Pro Team) -->
+        <section id="view-draw" class="hidden space-y-6">
+            <div class="flex items-center justify-between">
+                <button onclick="navigateHome()" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-hsg-yellow transition-colors py-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>Zurück zur Teamauswahl</span>
+                </button>
+                <span id="draw-team-badge" class="px-3 py-1 rounded-full bg-hsg-yellow text-black font-display font-bold text-sm uppercase tracking-wider">
+                    HERREN
+                </span>
+            </div>
+
+            <div class="bg-hsg-card/90 backdrop-blur-sm border border-hsg-border rounded-2xl p-6 sm:p-8 shadow-xl">
+                
+                <!-- Schritt 1: Namen auswählen -->
+                <div id="draw-step-select" class="space-y-6">
+                    <div class="text-center">
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase text-white">
+                            Wähle deinen Namen
+                        </h2>
+                        <p class="text-gray-400 text-sm mt-1">
+                            Bitte wähle nur deinen eigenen Namen aus!
+                        </p>
+                    </div>
+
+                    <div id="no-participants-warning" class="hidden bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 text-center text-yellow-200 text-sm">
+                        Für dieses Team wurden noch keine Teilnehmer eingetragen. Bitte wende dich an den Team-Admin.
+                    </div>
+
+                    <div id="participant-select-container" class="space-y-4">
+                        <div>
+                            <label for="participant-dropdown" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+                                Dein Name
+                            </label>
+                            <select id="participant-dropdown" class="w-full bg-hsg-dark border-2 border-hsg-border focus:border-hsg-yellow rounded-xl px-4 py-3.5 text-white text-base font-medium focus:outline-none transition-colors">
+                                <option value="">-- Bitte Namen wählen --</option>
+                            </select>
+                        </div>
+
+                        <div id="already-drawn-notice" class="hidden bg-hsg-dark border border-hsg-border rounded-xl p-4 text-sm text-gray-300 flex items-start gap-3">
+                            <svg class="w-5 h-5 text-hsg-yellow shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-white">Du hast deinen Wichtel bereits gezogen!</p>
+                                <p class="text-xs text-gray-400 mt-0.5">Klicke unten auf den Button, um dir deinen gezogenen Namen erneut anzeigen zu lassen.</p>
+                            </div>
+                        </div>
+
+                        <button id="btn-start-draw" onclick="handleDrawClick()" disabled class="w-full bg-hsg-yellow hover:bg-hsg-yellowHover disabled:bg-hsg-border disabled:text-gray-500 disabled:cursor-not-allowed text-black font-display font-bold text-lg uppercase tracking-wider py-4 px-6 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                            <span>🎲 Jetzt Wichtel ziehen!</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Schritt 2: Trommelwirbel Animation -->
+                <div id="draw-step-drumroll" class="hidden py-10 text-center space-y-6">
+                    <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-hsg-yellow/15 border-2 border-hsg-yellow animate-drum mx-auto">
+                        <span class="text-5xl">🥁</span>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase text-hsg-yellow tracking-wide animate-pulse">
+                            Trommelwirbel...
+                        </h3>
+                        <p class="text-gray-400 text-sm mt-2">Die Lostrommel dreht sich für <span id="drumroll-player-name" class="text-white font-semibold"></span>!</p>
+                    </div>
+                    <!-- Durchlaufende Namen-Vorschau -->
+                    <div class="bg-hsg-dark border border-hsg-border rounded-xl py-3 px-6 max-w-xs mx-auto overflow-hidden">
+                        <span id="roulette-name" class="font-display text-xl font-bold text-gray-300 tracking-wider">???</span>
+                    </div>
+                </div>
+
+                <!-- Schritt 3: Ergebnis Enthüllung -->
+                <div id="draw-step-result" class="hidden py-6 text-center space-y-6 animate-reveal">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-hsg-yellow text-black mx-auto shadow-lg shadow-hsg-yellow/20">
+                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+                        </svg>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-sm text-gray-400">
+                            Hallo <span id="result-giver-name" class="text-white font-semibold"></span>, du beschenkst dieses Jahr:
+                        </p>
+                        <div class="bg-hsg-dark border-2 border-hsg-yellow rounded-2xl p-6 max-w-md mx-auto shadow-inner">
+                            <span id="result-receiver-name" class="font-display text-3xl sm:text-4xl font-bold uppercase text-hsg-yellow tracking-wide block">
+                                MAX MUSTERMANN
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="bg-hsg-dark/70 border border-hsg-border rounded-xl p-4 max-w-md mx-auto text-xs text-gray-400 space-y-2">
+                        <p>🤫 <strong class="text-gray-200">Psst!</strong> Mach dir am besten direkt einen Screenshot, damit du es nicht vergisst – und verrate niemandem deinen Wichtel!</p>
+                    </div>
+
+                    <button onclick="resetDrawSelection()" class="inline-flex items-center justify-center gap-2 bg-hsg-dark hover:bg-hsg-border text-gray-300 border border-hsg-border px-5 py-3 rounded-xl text-sm font-medium transition-colors">
+                        <span>Fertig / Bildschirm schließen</span>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- VIEW 3: ADMIN DASHBOARD (Für Herren oder Damen Admin) -->
+        <section id="view-admin" class="hidden space-y-6">
+            <!-- Top Bar Admin -->
+            <div class="bg-hsg-card border border-hsg-border rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-hsg-yellow text-black flex items-center justify-center font-display font-bold text-lg">
+                        ADM
+                    </div>
+                    <div>
+                        <h2 id="admin-title" class="font-display text-xl font-bold uppercase text-white">
+                            Admin-Bereich: Herren
+                        </h2>
+                        <p id="admin-subtitle" class="text-xs text-gray-400">Eingeloggt als h_admin</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateHome()" class="px-3.5 py-2 rounded-xl bg-hsg-dark hover:bg-hsg-border text-gray-300 border border-hsg-border text-xs font-semibold transition-colors">
+                        Zur Startseite
+                    </button>
+                    <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-semibold transition-colors">
+                        Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistik & Status Karten -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-hsg-card border border-hsg-border rounded-2xl p-5">
+                    <span class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Teilnehmer</span>
+                    <div id="admin-stat-total" class="font-display text-3xl font-bold text-white mt-1">0</div>
+                </div>
+                <div class="bg-hsg-card border border-hsg-border rounded-2xl p-5">
+                    <span class="text-xs text-gray-400 uppercase font-semibold tracking-wider">Bereits gezogen</span>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="admin-stat-drawn" class="font-display text-3xl font-bold text-hsg-yellow">0</span>
+                        <span id="admin-stat-percent" class="text-xs text-gray-400">(0%)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Datum & Uhrzeit der Weihnachtsfeier (Globaler Countdown) -->
+            <div class="bg-hsg-card border border-hsg-border rounded-2xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="font-display text-lg font-bold uppercase text-white">Datum der Weihnachtsfeier</h3>
+                        <p class="text-xs text-gray-400">Steuert den gelben Countdown oben auf allen Seiten.</p>
+                    </div>
+                    <span class="text-xl">🎄</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="datetime-local" id="admin-event-date" class="flex-1 bg-hsg-dark border border-hsg-border focus:border-hsg-yellow rounded-xl px-4 py-3 text-white text-sm focus:outline-none">
+                    <button onclick="saveEventDate()" class="bg-hsg-yellow hover:bg-hsg-yellowHover text-black font-semibold text-sm px-5 py-3 rounded-xl transition-colors active:scale-95">
+                        Datum speichern
+                    </button>
+                </div>
+            </div>
+
+            <!-- Teilnehmer-Liste verwalten -->
+            <div class="bg-hsg-card border border-hsg-border rounded-2xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-display text-lg font-bold uppercase text-white">Teilnehmerliste bearbeiten</h3>
+                        <p class="text-xs text-gray-400">Ein Name pro Zeile. Änderungen an den Namen setzen bestehende Ziehungen zurück.</p>
+                    </div>
+                    <span class="text-xs text-hsg-yellow bg-hsg-yellow/10 px-2.5 py-1 rounded-lg self-start">Min. 3 Personen</span>
+                </div>
+
+                <textarea id="admin-participants-textarea" rows="8" placeholder="Max Mustermann&#10;Lukas Weber&#10;Jonas Schmidt&#10;..." class="w-full bg-hsg-dark border border-hsg-border focus:border-hsg-yellow rounded-xl p-4 text-white text-sm font-mono leading-relaxed focus:outline-none"></textarea>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <span id="admin-line-count" class="text-xs text-gray-400">0 gültige Namen erkannt</span>
+                    <button onclick="saveParticipantsAndGenerate()" class="bg-hsg-yellow hover:bg-hsg-yellowHover text-black font-semibold text-sm px-5 py-3 rounded-xl transition-colors active:scale-95">
+                        Liste speichern & neu mischen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Auslosung steuern & einsehen (Owner Controls) -->
+            <div class="bg-hsg-card border border-hsg-border rounded-2xl p-5 sm:p-6 space-y-5">
+                <div>
+                    <h3 class="font-display text-lg font-bold uppercase text-white">Auslosung & Kontrolle</h3>
+                    <p class="text-xs text-gray-400">Hier kannst du Testläufe zurücksetzen oder bei Bedarf die geheimen Paare einsehen.</p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Reset / Neu zuordnen Button -->
+                    <button onclick="confirmResetDraw()" class="flex items-center justify-center gap-2 bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 font-semibold text-sm py-3.5 px-4 rounded-xl transition-all active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Alle Ziehungen löschen & neu losen</span>
+                    </button>
+
+                    <!-- Spoiler Toggle Button -->
+                    <button id="btn-toggle-assignments" onclick="toggleAssignmentsVisibility()" class="flex items-center justify-center gap-2 bg-hsg-dark hover:bg-hsg-border text-gray-200 border border-hsg-border font-semibold text-sm py-3.5 px-4 rounded-xl transition-all active:scale-95">
+                        <svg class="w-4 h-4 text-hsg-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                        <span id="toggle-assignments-label">Zuordnungen einblenden (Spoiler)</span>
+                    </button>
+                </div>
+
+                <!-- Status-Übersicht der Teilnehmer (Wer hat schon gezogen? + Optionale Zuordnung) -->
+                <div class="border-t border-hsg-border pt-4">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">
+                        Teilnehmer-Status & Zuordnungen
+                    </h4>
+                    <div id="admin-status-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                        <!-- Wird per JS befüllt -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 text-center py-4 text-xs text-gray-500 border-t border-hsg-border/50">
+        HSG Lauf/Heroldsberg &bull; Weihnachts-Wichteltool
+    </footer>
+
+    <!-- MODAL: Admin Login -->
+    <div id="modal-login" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-hsg-card border border-hsg-border rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display text-xl font-bold uppercase text-white">Admin Login</h3>
+                <button onclick="closeLoginModal()" class="text-gray-400 hover:text-white p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-gray-400 mb-1.5">Benutzername</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="z.B. h_admin oder d_admin" class="w-full bg-hsg-dark border border-hsg-border focus:border-hsg-yellow rounded-xl px-4 py-3 text-white text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-gray-400 mb-1.5">Passwort</label>
+                    <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-hsg-dark border border-hsg-border focus:border-hsg-yellow rounded-xl px-4 py-3 text-white text-sm focus:outline-none">
+                </div>
+                <p id="login-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg p-2.5">
+                    Ungültiger Benutzername oder falsches Passwort.
+                </p>
+                <button type="submit" class="w-full bg-hsg-yellow hover:bg-hsg-yellowHover text-black font-display font-bold uppercase tracking-wider py-3 rounded-xl transition-colors">
+                    Anmelden
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Bestätigungs-Dialog (ersetzt confirm()) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-hsg-card border border-hsg-border rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 id="confirm-title" class="font-display text-xl font-bold uppercase text-white">Bestätigung</h3>
+            <p id="confirm-message" class="text-sm text-gray-300 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-hsg-dark hover:bg-hsg-border text-gray-300 text-sm font-medium transition-colors">
+                    Abbrechen
+                </button>
+                <button id="confirm-action-btn" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition-colors">
+                    Ja, ausführen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST Notification (ersetzt alert()) -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+        <div id="toast-box" class="bg-hsg-card border border-hsg-yellow text-white px-5 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-hsg-yellow"></span>
+            <span id="toast-text">Gespeichert!</span>
+        </div>
+    </div>
+
+    <!-- Firebase & App Logik -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. KONFIGURATION & GLOBALER STATE
+        // ==========================================
+        const ADMIN_CREDENTIALS = {
+            'h_admin': { password: 'nurdiehsg', team: 'herren', label: 'Herren' },
+            'd_admin': { password: 'nurdiehsg', team: 'damen', label: 'Damen' }
+        };
+
+        // Standard-Daten für Erststart (falls noch nichts in der DB liegt)
+        const DEFAULT_EVENT_DATE = "2026-12-19T19:00";
+        const DEFAULT_TEAMS = {
+            herren: {
+                participants: [
+                    "Lukas", "Max", "Jonas", "Tim", "Felix", "Leon", "Philipp", "Niklas"
+                ],
+                assignments: {},
+                drawn: {}
+            },
+            damen: {
+                participants: [
+                    "Laura", "Anna", "Sarah", "Julia", "Lena", "Lisa", "Marie", "Hannah"
+                ],
+                assignments: {},
+                drawn: {}
+            }
+        };
+
+        let db = null;
+        let auth = null;
+        let appId = 'hsg-wichtel-tool';
+        let isFirebaseReady = false;
+
+        // App-Zustand
+        let appState = {
+            eventDate: DEFAULT_EVENT_DATE,
+            herren: JSON.parse(JSON.stringify(DEFAULT_TEAMS.herren)),
+            damen: JSON.parse(JSON.stringify(DEFAULT_TEAMS.damen))
+        };
+
+        let currentTeam = null;        // 'herren' oder 'damen'
+        let loggedInAdmin = null;      // { username, team, label }
+        let showSpoilers = false;      // Admin Spoiler Toggle (by default false!)
+        let confirmCallback = null;
+
+        // ==========================================
+        // 2. DERANGEMENT ALGORITHMUS (KEINE SELBSTZIEHUNG!)
+        // ==========================================
+        function generateDerangement(names) {
+            const cleanNames = [...new Set(names.map(n => n.trim()).filter(n => n.length > 0))];
+            if (cleanNames.length < 2) return {};
+
+            let receivers = [...cleanNames];
+            let valid = false;
+            let attempts = 0;
+
+            while (!valid && attempts < 1000) {
+                attempts++;
+                for (let i = receivers.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [receivers[i], receivers[j]] = [receivers[j], receivers[i]];
+                }
+
+                valid = true;
+                for (let i = 0; i < cleanNames.length; i++) {
+                    if (cleanNames[i] === receivers[i]) {
+                        valid = false;
+                        break;
+                    }
+                }
+            }
+
+            if (!valid) {
+                receivers = [...cleanNames.slice(1), cleanNames[0]];
+            }
+
+            const mapping = {};
+            for (let i = 0; i < cleanNames.length; i++) {
+                mapping[cleanNames[i]] = receivers[i];
+            }
+            return mapping;
+        }
+
+        appState.herren.assignments = generateDerangement(appState.herren.participants);
+        appState.damen.assignments = generateDerangement(appState.damen.participants);
+
+        // ==========================================
+        // 3. FIREBASE DATENBANK ANBINDUNG
+        // ==========================================
+        async function initDatabase() {
+            try {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyCLJx8AcUbEisPOigttrY96dF-xX90E",
+                    authDomain: "hsg-wichteln.firebaseapp.com",
+                    projectId: "hsg-wichteln",
+                    storageBucket: "hsg-wichteln.firebasestorage.app",
+                    messagingSenderId: "661577365446",
+                    appId: "1:661577365446:web:e14a82a7e3b0853f2da6fc"
+                };
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                await signInAnonymously(auth);
+                isFirebaseReady = true;
+
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'wichtel_state', 'main');
+
+                onSnapshot(configDocRef, async (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        if (data.eventDate) appState.eventDate = data.eventDate;
+                        if (data.herren) {
+                            appState.herren = {
+                                participants: data.herren.participants || [],
+                                assignments: data.herren.assignments || {},
+                                drawn: data.herren.drawn || {}
+                            };
+                        }
+                        if (data.damen) {
+                            appState.damen = {
+                                participants: data.damen.participants || [],
+                                assignments: data.damen.assignments || {},
+                                drawn: data.damen.drawn || {}
+                            };
+                        }
+                        refreshAllViews();
+                    } else {
+                        await saveStateToCloud();
+                    }
+                    finishLoading();
+                }, (error) => {
+                    console.error("Firestore Fehler:", error);
+                    finishLoading();
+                });
+
+            } catch (err) {
+                console.error("Init Fehler:", err);
+                finishLoading();
+            }
+        }
+
+        async function saveStateToCloud() {
+            refreshAllViews();
+            if (!isFirebaseReady || !db || !auth.currentUser) return;
+            try {
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'wichtel_state', 'main');
+                await setDoc(configDocRef, {
+                    eventDate: appState.eventDate,
+                    herren: appState.herren,
+                    damen: appState.damen,
+                    updatedAt: new Date().toISOString()
+                });
+            } catch (err) {
+                console.error("Speichern fehlgeschlagen:", err);
+                showToast("Fehler beim Speichern in der Cloud!");
+            }
+        }
+
+        function finishLoading() {
+            document.getElementById('loading-view').classList.add('hidden');
+            if (!loggedInAdmin && !currentTeam) {
+                document.getElementById('view-landing').classList.remove('hidden');
+            }
+            refreshAllViews();
+        }
+
+        // ==========================================
+        // 4. SOUND-EFFEKTE (TROMMELWIRBEL & TUSCH)
+        // ==========================================
+        async function playDrumrollAndFanfare(durationMs = 2600) {
+            try {
+                await Tone.start();
+                
+                const noise = new Tone.Noise("white").start();
+                const filter = new Tone.Filter(1200, "bandpass").toDestination();
+                const env = new Tone.AmplitudeEnvelope({
+                    attack: 0.005,
+                    decay: 0.06,
+                    sustain: 0.1,
+                    release: 0.05
+                }).connect(filter);
+                noise.connect(env);
+
+                const startTime = Tone.now();
+                const interval = 0.065;
+                const steps = Math.floor((durationMs / 1000) / interval);
+
+                for (let i = 0; i < steps; i++) {
+                    const progress = i / steps;
+                    noise.volume.value = -22 + (progress * 14);
+                    env.triggerAttackRelease("32n", startTime + (i * interval));
+                }
+
+                setTimeout(() => {
+                    noise.stop();
+                    noise.dispose();
+                    
+                    const poly = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.02, decay: 0.3, sustain: 0.4, release: 0.8 }
+                    }).toDestination();
+                    poly.volume.value = -8;
+                    const now = Tone.now();
+                    poly.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
+                    poly.triggerAttackRelease(["C4", "E4", "G4", "C5"], "2n", now + 0.16);
+                }, durationMs);
+
+            } catch (e) {
+                console.log("Audio nicht verfügbar:", e);
+            }
+        }
+
+        // ==========================================
+        // 5. NAVIGATION & UI LOGIK
+        // ==========================================
+        window.navigateHome = function() {
+            currentTeam = null;
+            hideAllViews();
+            document.getElementById('view-landing').classList.remove('hidden');
+            refreshLandingCounts();
+        };
+
+        function hideAllViews() {
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-draw').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+        }
+
+        function refreshAllViews() {
+            refreshLandingCounts();
+            if (currentTeam) {
+                populateDrawDropdown(currentTeam);
+            }
+            if (loggedInAdmin) {
+                renderAdminDashboard();
+            }
+        }
+
+        function refreshLandingCounts() {
+            const hTotal = appState.herren.participants.length;
+            const hDrawn = Object.keys(appState.herren.drawn || {}).length;
+            document.getElementById('landing-count-herren').textContent = `${hDrawn} / ${hTotal} gezogen`;
+
+            const dTotal = appState.damen.participants.length;
+            const dDrawn = Object.keys(appState.damen.drawn || {}).length;
+            document.getElementById('landing-count-damen').textContent = `${dDrawn} / ${dTotal} gezogen`;
+        }
+
+        // ==========================================
+        // 6. TEILNEHMER-AUSLOSUNG (LANDING -> DRAW)
+        // ==========================================
+        window.selectTeam = function(team) {
+            currentTeam = team;
+            hideAllViews();
+            document.getElementById('view-draw').classList.remove('hidden');
+
+            const badge = document.getElementById('draw-team-badge');
+            badge.textContent = team === 'herren' ? 'HERREN' : 'DAMEN';
+
+            resetDrawSelection();
+            populateDrawDropdown(team);
+        };
+
+        function populateDrawDropdown(team) {
+            const teamData = appState[team];
+            const dropdown = document.getElementById('participant-dropdown');
+            const warning = document.getElementById('no-participants-warning');
+            const container = document.getElementById('participant-select-container');
+
+            const previousSelection = dropdown.value;
+            dropdown.innerHTML = '<option value="">-- Bitte Namen wählen --</option>';
+
+            if (!teamData.participants || teamData.participants.length < 2) {
+                warning.classList.remove('hidden');
+                container.classList.add('hidden');
+                return;
+            }
+
+            warning.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            const sortedNames = [...teamData.participants].sort((a, b) => a.localeCompare(b, 'de'));
+
+            sortedNames.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                const alreadyDrawn = teamData.drawn && teamData.drawn[name];
+                option.textContent = alreadyDrawn ? `${name} (bereits gezogen ✓)` : name;
+                dropdown.appendChild(option);
+            });
+
+            if (previousSelection && teamData.participants.includes(previousSelection)) {
+                dropdown.value = previousSelection;
+            }
+            updateDrawButtonState();
+        }
+
+        document.getElementById('participant-dropdown').addEventListener('change', updateDrawButtonState);
+
+        function updateDrawButtonState() {
+            const selectedName = document.getElementById('participant-dropdown').value;
+            const btn = document.getElementById('btn-start-draw');
+            const notice = document.getElementById('already-drawn-notice');
+
+            if (!selectedName || !currentTeam) {
+                btn.disabled = true;
+                notice.classList.add('hidden');
+                btn.innerHTML = '<span>🎲 Jetzt Wichtel ziehen!</span>';
+                return;
+            }
+
+            btn.disabled = false;
+            const alreadyDrawn = appState[currentTeam].drawn && appState[currentTeam].drawn[selectedName];
+            if (alreadyDrawn) {
+                notice.classList.remove('hidden');
+                btn.innerHTML = '<span>👀 Meinen Wichtel erneut anzeigen</span>';
+            } else {
+                notice.classList.add('hidden');
+                btn.innerHTML = '<span>🎲 Jetzt Wichtel ziehen!</span>';
+            }
+        }
+
+        window.handleDrawClick = async function() {
+            const selectedName = document.getElementById('participant-dropdown').value;
+            if (!selectedName || !currentTeam) return;
+
+            const teamData = appState[currentTeam];
+            
+            if (!teamData.assignments || !teamData.assignments[selectedName]) {
+                teamData.assignments = generateDerangement(teamData.participants);
+            }
+
+            const assignedWichtel = teamData.assignments[selectedName];
+            const isFirstDraw = !(teamData.drawn && teamData.drawn[selectedName]);
+
+            if (isFirstDraw) {
+                if (!teamData.drawn) teamData.drawn = {};
+                teamData.drawn[selectedName] = new Date().toISOString();
+                await saveStateToCloud();
+            }
+
+            document.getElementById('draw-step-select').classList.add('hidden');
+            document.getElementById('draw-step-result').classList.add('hidden');
+            document.getElementById('draw-step-drumroll').classList.remove('hidden');
+            document.getElementById('drumroll-player-name').textContent = selectedName;
+
+            const duration = isFirstDraw ? 2600 : 1200;
+            playDrumrollAndFanfare(duration);
+
+            const rouletteEl = document.getElementById('roulette-name');
+            const otherNames = teamData.participants.filter(n => n !== selectedName);
+            const rouletteInterval = setInterval(() => {
+                const rand = otherNames[Math.floor(Math.random() * otherNames.length)] || "???";
+                rouletteEl.textContent = rand;
+            }, 80);
+
+            setTimeout(() => {
+                clearInterval(rouletteInterval);
+                document.getElementById('draw-step-drumroll').classList.add('hidden');
+                document.getElementById('draw-step-result').classList.remove('hidden');
+
+                document.getElementById('result-giver-name').textContent = selectedName;
+                document.getElementById('result-receiver-name').textContent = assignedWichtel;
+
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 70,
+                        spread: 65,
+                        origin: { y: 0.6 },
+                        colors: ['#fedd00', '#ffffff', '#eab308']
+                    });
+                }
+            }, duration);
+        };
+
+        window.resetDrawSelection = function() {
+            document.getElementById('draw-step-drumroll').classList.add('hidden');
+            document.getElementById('draw-step-result').classList.add('hidden');
+            document.getElementById('draw-step-select').classList.remove('hidden');
+            document.getElementById('participant-dropdown').value = "";
+            updateDrawButtonState();
+            if (currentTeam) populateDrawDropdown(currentTeam);
+        };
+
+        // ==========================================
+        // 7. ADMIN LOGIN & DASHBOARD LOGIK
+        // ==========================================
+        window.openLoginModal = function() {
+            if (loggedInAdmin) {
+                openAdminDashboard();
+                return;
+            }
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('modal-login').classList.remove('hidden');
+            setTimeout(() => document.getElementById('login-username').focus(), 100);
+        };
+
+        window.closeLoginModal = function() {
+            document.getElementById('modal-login').classList.add('hidden');
+        };
+
+        window.handleAdminLogin = function(e) {
+            e.preventDefault();
+            const user = document.getElementById('login-username').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value;
+
+            const account = ADMIN_CREDENTIALS[user];
+            if (account && account.password === pass) {
+                loggedInAdmin = {
+                    username: user,
+                    team: account.team,
+                    label: account.label
+                };
+                showSpoilers = false;
+                closeLoginModal();
+                updateHeaderAuthButton();
+                openAdminDashboard();
+                showToast(`Willkommen, ${account.label}-Admin!`);
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        };
+
+        window.logoutAdmin = function() {
+            loggedInAdmin = null;
+            showSpoilers = false;
+            updateHeaderAuthButton();
+            navigateHome();
+            showToast("Erfolgreich ausgeloggt.");
+        };
+
+        function updateHeaderAuthButton() {
+            const area = document.getElementById('header-auth-area');
+            if (loggedInAdmin) {
+                area.innerHTML = `
+                    <button onclick="openAdminDashboard()" class="flex items-center gap-2 bg-hsg-yellow text-black px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all active:scale-95 shadow-md">
+                        <span>⚙️ ${loggedInAdmin.label} Admin</span>
+                    </button>
+                `;
+            } else {
+                area.innerHTML = `
+                    <button onclick="openLoginModal()" class="flex items-center gap-2 bg-hsg-card hover:bg-hsg-border text-gray-200 border border-hsg-border px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all active:scale-95">
+                        <svg class="w-4 h-4 text-hsg-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                        <span>Admin</span>
+                    </button>
+                `;
+            }
+        }
+
+        window.openAdminDashboard = function() {
+            if (!loggedInAdmin) return;
+            hideAllViews();
+            document.getElementById('view-admin').classList.remove('hidden');
+            renderAdminDashboard();
+        };
+
+        function renderAdminDashboard() {
+            if (!loggedInAdmin) return;
+            const teamKey = loggedInAdmin.team;
+            const teamData = appState[teamKey];
+
+            document.getElementById('admin-title').textContent = `Admin-Bereich: ${loggedInAdmin.label}`;
+            document.getElementById('admin-subtitle').textContent = `Eingeloggt als ${loggedInAdmin.username}`;
+
+            const total = teamData.participants.length;
+            const drawnCount = Object.keys(teamData.drawn || {}).length;
+            const percent = total > 0 ? Math.round((drawnCount / total) * 100) : 0;
+
+            document.getElementById('admin-stat-total').textContent = total;
+            document.getElementById('admin-stat-drawn').textContent = `${drawnCount} / ${total}`;
+            document.getElementById('admin-stat-percent').textContent = `(${percent}%)`;
+
+            const dateInput = document.getElementById('admin-event-date');
+            if (document.activeElement !== dateInput) {
+                dateInput.value = appState.eventDate || DEFAULT_EVENT_DATE;
+            }
+
+            const textarea = document.getElementById('admin-participants-textarea');
+            if (document.activeElement !== textarea) {
+                textarea.value = teamData.participants.join('\n');
+                updateLineCount();
+            }
+
+            const toggleLabel = document.getElementById('toggle-assignments-label');
+            toggleLabel.textContent = showSpoilers 
+                ? 'Zuordnungen ausblenden (Verstecken)' 
+                : 'Zuordnungen einblenden (Spoiler)';
+
+            const statusList = document.getElementById('admin-status-list');
+            statusList.innerHTML = '';
+
+            if (total === 0) {
+                statusList.innerHTML = '<p class="text-xs text-gray-500 italic">Keine Teilnehmer eingetragen.</p>';
+                return;
+            }
+
+            teamData.participants.forEach(person => {
+                const hasDrawn = Boolean(teamData.drawn && teamData.drawn[person]);
+                const target = teamData.assignments ? teamData.assignments[person] : '—';
+
+                const row = document.createElement('div');
+                row.className = 'bg-hsg-dark border border-hsg-border rounded-xl px-4 py-3 flex items-center justify-between gap-2 text-sm';
+
+                const leftHtml = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full ${hasDrawn ? 'bg-green-400' : 'bg-gray-600'}"></span>
+                        <span class="font-medium text-white">${escapeHtml(person)}</span>
+                    </div>
+                `;
+
+                let rightHtml = '';
+                if (showSpoilers) {
+                    rightHtml = `
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-gray-400">zieht &rarr;</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-hsg-yellow/15 text-hsg-yellow font-semibold text-xs">
+                                ${escapeHtml(target || 'Fehler')}
+                            </span>
+                        </div>
+                    `;
+                } else {
+                    rightHtml = hasDrawn
+                        ? `<span class="text-xs font-medium text-green-400 bg-green-400/10 px-2.5 py-1 rounded-lg">Hat gezogen ✓</span>`
+                        : `<span class="text-xs text-gray-500">Offen</span>`;
+                }
+
+                row.innerHTML = leftHtml + rightHtml;
+                statusList.appendChild(row);
+            });
+        }
+
+        document.getElementById('admin-participants-textarea').addEventListener('input', updateLineCount);
+        function updateLineCount() {
+            const lines = parseParticipantsTextarea();
+            document.getElementById('admin-line-count').textContent = `${lines.length} gültige Namen erkannt`;
+        }
+
+        function parseParticipantsTextarea() {
+            const raw = document.getElementById('admin-participants-textarea').value;
+            const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            return [...new Set(lines)];
+        }
+
+        window.saveEventDate = async function() {
+            const val = document.getElementById('admin-event-date').value;
+            if (!val) {
+                showToast("Bitte ein gültiges Datum wählen.");
+                return;
+            }
+            appState.eventDate = val;
+            await saveStateToCloud();
+            updateCountdown();
+            showToast("Datum der Weihnachtsfeier gespeichert!");
+        };
+
+        window.saveParticipantsAndGenerate = async function() {
+            if (!loggedInAdmin) return;
+            const names = parseParticipantsTextarea();
+
+            if (names.length < 3) {
+                showToast("Bitte mindestens 3 Teilnehmer eintragen!");
+                return;
+            }
+
+            const teamKey = loggedInAdmin.team;
+            appState[teamKey].participants = names;
+            appState[teamKey].assignments = generateDerangement(names);
+            appState[teamKey].drawn = {};
+
+            await saveStateToCloud();
+            showToast(`Liste für ${loggedInAdmin.label} gespeichert & neu gemischt!`);
+        };
+
+        window.confirmResetDraw = function() {
+            if (!loggedInAdmin) return;
+            openConfirmModal(
+                "Alle Ziehungen zurücksetzen?",
+                `Möchtest du wirklich alle bisherigen Ziehungen der ${loggedInAdmin.label} löschen und die Namen komplett neu auslosen? (Ideal nach einem Testlauf).`,
+                async () => {
+                    const teamKey = loggedInAdmin.team;
+                    const names = appState[teamKey].participants;
+                    appState[teamKey].assignments = generateDerangement(names);
+                    appState[teamKey].drawn = {};
+                    await saveStateToCloud();
+                    showToast("Alle Ziehungen gelöscht & neu ausgelost!");
+                }
+            );
+        };
+
+        window.toggleAssignmentsVisibility = function() {
+            showSpoilers = !showSpoilers;
+            renderAdminDashboard();
+        };
+
+        // ==========================================
+        // 8. HILFSFUNKTIONEN (MODAL, TOAST, COUNTDOWN)
+        // ==========================================
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        window.closeConfirmModal = function() {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirm-action-btn').addEventListener('click', async () => {
+            if (confirmCallback) {
+                await confirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        let toastTimeout;
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            document.getElementById('toast-text').textContent = message;
+            container.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function updateCountdown() {
+            const target = new Date(appState.eventDate).getTime();
+            const now = Date.now();
+            const diff = target - now;
+            const display = document.getElementById('countdown-display');
+
+            if (isNaN(target)) {
+                display.textContent = "Datum nicht festgelegt";
+                return;
+            }
+
+            if (diff <= 0) {
+                display.textContent = "🎄 Frohe Weihnachtsfeier! 🎄";
+                return;
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+            const pad = (n) => String(n).padStart(2, '0');
+            display.textContent = `${pad(days)} Tage, ${pad(hours)} Stunden, ${pad(minutes)} Minuten`;
+        }
+
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // ==========================================
+        // 9. DEZENTE SCHNEEFLOCKEN ANIMATION
+        // ==========================================
+        function initSnowfall() {
+            const canvas = document.getElementById('snow-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const flakeCount = width < 640 ? 32 : 55;
+            const flakes = Array.from({ length: flakeCount }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.2 + 0.8,
+                speedY: Math.random() * 0.6 + 0.25,
+                speedX: Math.random() * 0.4 - 0.2,
+                opacity: Math.random() * 0.35 + 0.1
+            }));
+
+            function drawSnow() {
+                ctx.clearRect(0, 0, width, height);
+                flakes.forEach(f => {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    ctx.fill();
+
+                    f.y += f.speedY;
+                    f.x += f.speedX;
+
+                    if (f.y > height) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+                });
+                requestAnimationFrame(drawSnow);
+            }
+            drawSnow();
+        }
+
+        window.addEventListener('load', () => {
+            initSnowfall();
+            initDatabase();
+        });
+    </script>
+</body>
+</html>
