@@ -168,39 +168,53 @@
                 <!-- Team Buttons -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <!-- Herren Button -->
-                    <button onclick="selectTeam('herren')" class="group relative overflow-hidden bg-hsg-dark hover:bg-[#23262d] border-2 border-hsg-border hover:border-hsg-yellow rounded-2xl p-6 text-left transition-all duration-200 active:scale-[0.98] shadow-lg">
-                        <div class="flex items-center justify-between mb-3">
-                            <div class="w-12 h-12 rounded-xl bg-hsg-yellow/15 flex items-center justify-center text-hsg-yellow group-hover:bg-hsg-yellow group-hover:text-black transition-colors">
-                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button onclick="selectTeam('herren')" class="group relative overflow-hidden aspect-[3/2] bg-hsg-dark hover:bg-[#23262d] border-2 border-hsg-border hover:border-hsg-yellow rounded-2xl p-5 sm:p-6 flex flex-col justify-between text-left transition-all duration-200 active:scale-[0.98] shadow-lg">
+                        <!-- Hintergrundbild Herren (4500x3000 = 3:2) -->
+                        <img src="herren.jpeg" alt="Herren Mannschaft" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-45 group-hover:scale-105 transition-all duration-500 pointer-events-none">
+                        <!-- Dunkles Gradient-Overlay für optimale Lesbarkeit -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-hsg-dark/95 via-hsg-dark/55 to-hsg-dark/30 pointer-events-none"></div>
+
+                        <div class="relative z-10 flex items-center justify-between w-full">
+                            <div class="w-11 h-11 rounded-xl bg-hsg-dark/80 backdrop-blur-sm border border-hsg-border/60 flex items-center justify-center text-hsg-yellow group-hover:bg-hsg-yellow group-hover:text-black transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                 </svg>
                             </div>
-                            <span id="landing-count-herren" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-hsg-card text-gray-300 border border-hsg-border">
+                            <span id="landing-count-herren" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-hsg-dark/85 backdrop-blur-sm text-gray-200 border border-hsg-border">
                                 0 / 0 gezogen
                             </span>
                         </div>
-                        <h3 class="font-display text-2xl font-bold uppercase text-white group-hover:text-hsg-yellow transition-colors">
-                            Herren
-                        </h3>
-                        <p class="text-xs text-gray-400 mt-1">Hier klicken zum Wichtel ziehen &rarr;</p>
+                        <div class="relative z-10">
+                            <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase text-white group-hover:text-hsg-yellow transition-colors drop-shadow">
+                                Herren
+                            </h3>
+                            <p class="text-xs text-gray-300 mt-1">Hier klicken zum Wichtel ziehen &rarr;</p>
+                        </div>
                     </button>
 
                     <!-- Damen Button -->
-                    <button onclick="selectTeam('damen')" class="group relative overflow-hidden bg-hsg-dark hover:bg-[#23262d] border-2 border-hsg-border hover:border-hsg-yellow rounded-2xl p-6 text-left transition-all duration-200 active:scale-[0.98] shadow-lg">
-                        <div class="flex items-center justify-between mb-3">
-                            <div class="w-12 h-12 rounded-xl bg-hsg-yellow/15 flex items-center justify-center text-hsg-yellow group-hover:bg-hsg-yellow group-hover:text-black transition-colors">
-                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button onclick="selectTeam('damen')" class="group relative overflow-hidden aspect-[3/2] bg-hsg-dark hover:bg-[#23262d] border-2 border-hsg-border hover:border-hsg-yellow rounded-2xl p-5 sm:p-6 flex flex-col justify-between text-left transition-all duration-200 active:scale-[0.98] shadow-lg">
+                        <!-- Hintergrundbild Damen (4500x3000 = 3:2) -->
+                        <img src="damen.jpeg" alt="Damen Mannschaft" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-45 group-hover:scale-105 transition-all duration-500 pointer-events-none">
+                        <!-- Dunkles Gradient-Overlay für optimale Lesbarkeit -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-hsg-dark/95 via-hsg-dark/55 to-hsg-dark/30 pointer-events-none"></div>
+
+                        <div class="relative z-10 flex items-center justify-between w-full">
+                            <div class="w-11 h-11 rounded-xl bg-hsg-dark/80 backdrop-blur-sm border border-hsg-border/60 flex items-center justify-center text-hsg-yellow group-hover:bg-hsg-yellow group-hover:text-black transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                 </svg>
                             </div>
-                            <span id="landing-count-damen" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-hsg-card text-gray-300 border border-hsg-border">
+                            <span id="landing-count-damen" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-hsg-dark/85 backdrop-blur-sm text-gray-200 border border-hsg-border">
                                 0 / 0 gezogen
                             </span>
                         </div>
-                        <h3 class="font-display text-2xl font-bold uppercase text-white group-hover:text-hsg-yellow transition-colors">
-                            Damen
-                        </h3>
-                        <p class="text-xs text-gray-400 mt-1">Hier klicken zum Wichtel ziehen &rarr;</p>
+                        <div class="relative z-10">
+                            <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase text-white group-hover:text-hsg-yellow transition-colors drop-shadow">
+                                Damen
+                            </h3>
+                            <p class="text-xs text-gray-300 mt-1">Hier klicken zum Wichtel ziehen &rarr;</p>
+                        </div>
                     </button>
                 </div>
             </div>
