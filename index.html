@@ -582,7 +582,30 @@
         // ==========================================
         // 3. FIREBASE DATENBANK ANBINDUNG
         // ==========================================
+        function loadFromLocalFallback() {
+            try {
+                const saved = localStorage.getItem('hsg_wichtel_backup');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.eventDate) appState.eventDate = parsed.eventDate;
+                    if (parsed.herren) appState.herren = parsed.herren;
+                    if (parsed.damen) appState.damen = parsed.damen;
+                }
+            } catch (e) {
+                console.warn("Lokales Backup konnte nicht geladen werden:", e);
+            }
+        }
+
+        function saveToLocalFallback() {
+            try {
+                localStorage.setItem('hsg_wichtel_backup', JSON.stringify(appState));
+            } catch (e) {
+                console.warn("Lokales Backup konnte nicht gespeichert werden:", e);
+            }
+        }
+
         async function initDatabase() {
+            loadFromLocalFallback();
             try {
                 const firebaseConfig = {
                     apiKey: "AIzaSyCLJx8AcUbEisPOigttrY96dF-xX90E",
@@ -620,19 +643,43 @@
                                 drawn: data.damen.drawn || {}
                             };
                         }
+                        saveToLocalFallback();
                         refreshAllViews();
                     } else {
                         await saveStateToCloud();
                     }
                     finishLoading();
                 }, (error) => {
-                    console.error("Firestore Fehler:", error);
+                    console.error("Firestore Lesefehler:", error);
+                    showToast("⚠️ Cloud-Lesefehler (Bitte Firebase Regeln prüfen!)");
                     finishLoading();
                 });
 
             } catch (err) {
                 console.error("Init Fehler:", err);
+                showToast("⚠️ Cloud-Verbindung fehlgeschlagen (Lokaler Modus aktiv)");
                 finishLoading();
+            }
+        }
+
+        async function saveStateToCloud() {
+            saveToLocalFallback();
+            refreshAllViews();
+            if (!isFirebaseReady || !db || !auth.currentUser) {
+                showToast("⚠️ Nicht mit Cloud verbunden – nur lokal gespeichert!");
+                return;
+            }
+            try {
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'wichtel_state', 'main');
+                await setDoc(configDocRef, {
+                    eventDate: appState.eventDate,
+                    herren: appState.herren,
+                    damen: appState.damen,
+                    updatedAt: new Date().toISOString()
+                });
+            } catch (err) {
+                console.error("Speichern fehlgeschlagen:", err);
+                showToast("⚠️ Cloud-Speicherfehler! Bitte Firebase-Regeln prüfen.");
             }
         }
 
