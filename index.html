@@ -683,23 +683,6 @@
             }
         }
 
-        async function saveStateToCloud() {
-            refreshAllViews();
-            if (!isFirebaseReady || !db || !auth.currentUser) return;
-            try {
-                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'wichtel_state', 'main');
-                await setDoc(configDocRef, {
-                    eventDate: appState.eventDate,
-                    herren: appState.herren,
-                    damen: appState.damen,
-                    updatedAt: new Date().toISOString()
-                });
-            } catch (err) {
-                console.error("Speichern fehlgeschlagen:", err);
-                showToast("Fehler beim Speichern in der Cloud!");
-            }
-        }
-
         function finishLoading() {
             document.getElementById('loading-view').classList.add('hidden');
             if (!loggedInAdmin && !currentTeam) {
